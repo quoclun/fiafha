@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cây Gia Phả</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #4a5568;
+        }
+        .tree-container {
+            width: 100%;
+            height: 500px;
+            border: 1px solid #ddd;
+            margin: 20px 0;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 0 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .node {
+            cursor: pointer;
+        }
+        .node circle {
+            fill: #fff;
+            stroke: steelblue;
+            stroke-width: 3px;
+        }
+        .node text {
+            font: 12px sans-serif;
+        }
+        .link {
+            fill: none;
+            stroke: #ccc;
+            stroke-width: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌳 Cây Gia Phả Dòng Họ Nguyễn</h1>
+        <div class="controls">
+            <button onclick="loadTree()">Tải Cây Gia Phả</button>
+            <button onclick="testAPI()">Kiểm tra API</button>
+        </div>
+        <div class="tree-container" id="tree"></div>
+        <div id="info"></div>
+    </div>
+
+    <script>
+        async function loadTree() {
+            try {
+                const response = await fetch('/api/tree');
+                const data = await response.json();
+                renderTree(data);
+                document.getElementById('info').innerHTML = '<p style="color: green;">✅ Đã tải dữ liệu cây gia phả thành công!</p>';
+            } catch (error) {
+                document.getElementById('info').innerHTML = '<p style="color: red;">❌ Lỗi tải dữ liệu: ' + error.message + '</p>';
+            }
+        }
+
+        function renderTree(treeData) {
+            const container = document.getElementById('tree');
+            container.innerHTML = '';
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            const svg = d3.select("#tree")
+                .append("svg")
+                .attr("width", width)
+                .attr("height", height);
+
+            const g = svg.append("g")
+                .attr("transform", "translate(40,0)");
+
+            // Create tree layout
+            const treeLayout = d3.tree().size([height, width - 160]);
+
+            // Convert data to hierarchy
+            const root = d3.hierarchy(treeData);
+            const treeDataLayout = treeLayout(root);
+
+            // Draw links
+            const links = g.selectAll(".link")
+                .data(treeDataLayout.links())
+                .enter().append("path")
+                .attr("class", "link")
+                .attr("d", d3.linkHorizontal()
+                    .x(d => d.y)
+                    .y(d => d.x));
+
+            // Draw nodes
+            const nodes = g.selectAll(".node")
+                .data(treeDataLayout.descendants())
+                .enter().append("g")
+                .attr("class", "node")
+                .attr("transform", d => `translate(${d.y},${d.x})`);
+
+            nodes.append("circle")
+                .attr("r", 10);
+
+            nodes.append("text")
+                .attr("dy", ".35em")
+                .attr("x", d => d.children ? -13 : 13)
+                .style("text-anchor", d => d.children ? "end" : "start")
+                .text(d => d.data.name);
+        }
+
+        async function testAPI() {
+            try {
+                const response = await fetch('/api');
+                const data = await response.json();
+                document.getElementById('info').innerHTML = '<p style="color: green;">✅ ' + data.message + ' - Phiên bản: ' + data.version + '</p>';
+            } catch (error) {
+                document.getElementById('info').innerHTML = '<p style="color: red;">❌ Lỗi kết nối API: ' + error.message + '</p>';
+            }
+        }
+
+        // Tự động tải cây gia phả khi trang được tải
+        window.onload = loadTree;
+    </script>
+</body>
+</html>
